@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Detection & Cropping</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .upload-section {
+            border: 2px dashed #10b981;
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f0fdf4;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 15px;
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+        }
+
+        .upload-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .preview-section {
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .image-container {
+            position: relative;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+
+        .preview-image {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .analyze-button {
+            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+
+        .analyze-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #10b981;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .detection-result {
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #10b981;
+        }
+
+        .detection-result h3 {
+            color: #10b981;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .cropped-image {
+            max-width: 100%;
+            max-height: 300px;
+            min-height: 150px;
+            width: auto;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            margin-bottom: 15px;
+            display: block;
+            background-color: #f8f9fa;
+            object-fit: contain;
+            border: 2px solid #e5e7eb;
+        }
+
+        .cropped-image-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 200px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            padding: 10px;
+        }
+
+        .product-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #333;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .error {
+            background: #fef2f2;
+            color: #ef4444;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #ef4444;
+        }
+
+        .api-key-section {
+            background: #fef3c7;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #f59e0b;
+        }
+
+        .api-key-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        .instructions {
+            background: #eff6ff;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid #3b82f6;
+        }
+
+        .instructions h3 {
+            color: #1d4ed8;
+            margin-bottom: 10px;
+        }
+
+        .instructions ol {
+            margin-left: 20px;
+            color: #4b5563;
+        }
+
+        .instructions li {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Image Detection & Cropping</h1>
+            <p>Upload an image and let AI detect and crop items automatically</p>
+        </div>
+
+        <div class="api-key-section">
+            <h3>🔑 OpenAI API Key</h3>
+            <p>Enter your OpenAI API key to enable image detection:</p>
+            <input type="password" id="apiKey" class="api-key-input" placeholder="sk-..." />
+        </div>
+
+        <div class="instructions">
+            <h3>📖 How to use:</h3>
+            <ol>
+                <li>Enter your OpenAI API key above</li>
+                <li>Click "Choose Image" and select a photo</li>
+                <li>Click "Analyze Image" to detect items</li>
+                <li>View the detected items and their cropped versions</li>
+            </ol>
+        </div>
+
+        <div class="upload-section">
+            <button class="upload-button" onclick="document.getElementById('fileInput').click()">
+                📷 Choose Image
+            </button>
+            <input type="file" id="fileInput" class="file-input" accept="image/*" onchange="handleImageUpload(event)">
+            <p>Select an image to detect and crop items</p>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <div class="image-container">
+                <img id="previewImage" class="preview-image" alt="Preview">
+            </div>
+            <div style="text-align: center;">
+                <button class="analyze-button" id="analyzeButton" onclick="analyzeImage()">
+                    🤖 Analyze Image
+                </button>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing image with AI...</p>
+        </div>
+
+        <div class="results" id="results"></div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentImage = null;
+        let imageDimensions = { width: 0, height: 0 };
+
+        // Handle image upload
+        function handleImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = document.getElementById('previewImage');
+                img.src = e.target.result;
+                currentImage = e.target.result;
+
+                // Create a new image to get actual dimensions
+                const tempImg = new Image();
+                tempImg.onload = () => {
+                    imageDimensions.width = tempImg.width;
+                    imageDimensions.height = tempImg.height;
+                    console.log('Actual image dimensions:', imageDimensions);
+                };
+                tempImg.src = e.target.result;
+
+                document.getElementById('previewSection').style.display = 'block';
+                document.getElementById('results').style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+        }        // Convert data URL to blob
+        function dataURLToBlob(dataURL) {
+            const arr = dataURL.split(',');
+            const mime = arr[0].match(/:(.*?);/)[1];
+            const bstr = atob(arr[1]);
+            let n = bstr.length;
+            const u8arr = new Uint8Array(n);
+            while (n--) {
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new Blob([u8arr], { type: mime });
+        }
+
+        // Crop image with bounding box
+        function cropImageWithBoundingBox(imageUrl, boundingBox, originalWidth, originalHeight) {
+            return new Promise((resolve, reject) => {
+                console.log('🔲 Cropping image with:', {
+                    boundingBox,
+                    originalWidth,
+                    originalHeight,
+                });
+
+                const img = new Image();
+                img.crossOrigin = 'anonymous'; // Handle cross-origin images
+                img.onload = () => {
+                    // Calculate original bounding box dimensions
+                    const origBoxWidth = boundingBox.x1 - boundingBox.x0;
+                    const origBoxHeight = boundingBox.y1 - boundingBox.y0;
+                    const origCenterX = (boundingBox.x0 + boundingBox.x1) / 2;
+                    const origCenterY = (boundingBox.y0 + boundingBox.y1) / 2;
+
+                    // Dynamic padding based on object size (larger objects get less padding)
+                    const minPadding = 0.03;
+                    const maxPadding = 0.15;
+                    const objSize = Math.max(origBoxWidth, origBoxHeight);
+                    const padding = minPadding + (maxPadding - minPadding) * (1 - objSize);
+
+                    // Calculate expanded box with padding
+                    let expandedWidth = origBoxWidth + (2 * padding);
+                    let expandedHeight = origBoxHeight + (2 * padding);
+
+                    // Ensure minimum reasonable size
+                    const minSize = 0.1;
+                    expandedWidth = Math.max(expandedWidth, minSize);
+                    expandedHeight = Math.max(expandedHeight, minSize);
+
+                    // Make the crop area square-ish for better visual appeal (optional)
+                    const maxDim = Math.max(expandedWidth, expandedHeight);
+                    const makeSquare = maxDim / Math.min(expandedWidth, expandedHeight) < 2; // Only if not too rectangular
+
+                    if (makeSquare) {
+                        expandedWidth = expandedHeight = Math.min(maxDim * 1.1, 0.8); // Cap at 80% of image
+                    }
+
+                    // Calculate new bounds centered on the original object
+                    let newX0 = origCenterX - (expandedWidth / 2);
+                    let newY0 = origCenterY - (expandedHeight / 2);
+                    let newX1 = origCenterX + (expandedWidth / 2);
+                    let newY1 = origCenterY + (expandedHeight / 2);
+
+                    // Clamp to image boundaries and adjust center if needed
+                    if (newX0 < 0) {
+                        newX1 = Math.min(1, newX1 - newX0);
+                        newX0 = 0;
+                    }
+                    if (newY0 < 0) {
+                        newY1 = Math.min(1, newY1 - newY0);
+                        newY0 = 0;
+                    }
+                    if (newX1 > 1) {
+                        newX0 = Math.max(0, newX0 - (newX1 - 1));
+                        newX1 = 1;
+                    }
+                    if (newY1 > 1) {
+                        newY0 = Math.max(0, newY0 - (newY1 - 1));
+                        newY1 = 1;
+                    }
+
+                    // Convert to pixel coordinates
+                    const x = Math.round(newX0 * originalWidth);
+                    const y = Math.round(newY0 * originalHeight);
+                    const width = Math.round((newX1 - newX0) * originalWidth);
+                    const height = Math.round((newY1 - newY0) * originalHeight);
+
+                    console.log('🔲 Enhanced crop dimensions:', {
+                        original: { x0: boundingBox.x0, y0: boundingBox.y0, x1: boundingBox.x1, y1: boundingBox.y1 },
+                        adjusted: { x0: newX0.toFixed(3), y0: newY0.toFixed(3), x1: newX1.toFixed(3), y1: newY1.toFixed(3) },
+                        pixels: { x, y, width, height },
+                        padding: padding.toFixed(3)
+                    });
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        reject(new Error('Could not get canvas context'));
+                        return;
+                    }
+
+                    // Enable high-quality rendering
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+
+                    // Optional: Add white background for consistency
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, width, height);
+
+                    ctx.drawImage(img, x, y, width, height, 0, 0, width, height);
+                    const croppedDataUrl = canvas.toDataURL('image/jpeg', 0.95);
+                    console.log('✅ Image cropped successfully with enhanced centering');
+                    resolve(croppedDataUrl);
+                };
+                img.onerror = (err) => {
+                    console.error('❌ Failed to load image for cropping:', err);
+                    reject(new Error('Failed to load image'));
+                };
+                img.src = imageUrl;
+            });
+        }
+
+        // Analyze image with OpenAI
+        async function analyzeImage() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            if (!apiKey) {
+                showError('Please enter your OpenAI API key first.');
+                return;
+            }
+
+            if (!currentImage) {
+                showError('Please select an image first.');
+                return;
+            }
+
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('analyzeButton').disabled = true;
+
+            try {
+                const response = await fetch('https://api.openai.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: "gpt-4o",
+                        messages: [
+                            {
+                                role: "user",
+                                content: [
+                                    {
+                                        type: "text",
+                                        text: `Analyze this image carefully and detect any distinct products, objects, or items. For each item you find, provide:
+1. A clear, descriptive name of the item
+2. Precise bounding box coordinates (x0, y0, x1, y1) as decimal values between 0 and 1
+3. Limit your responses to detecting only grocery items such as fruits, vegetables, packaged foods, beverages, household items, and personal care products etc.
+IMPORTANT GUIDELINES:
+- x0, y0 is the top-left corner of the bounding box
+- x1, y1 is the bottom-right corner of the bounding box  
+- Make bounding boxes tight but not too tight - include a small margin around objects
+- Only detect clear, distinct objects that are fully visible
+- Avoid detecting partial objects at image edges
+- Ensure bounding boxes are accurate and well-proportioned
+
+Respond in this exact JSON format:
+{
+  "detectedItems": [
+    {
+      "name": "descriptive item name",
+      "boundingBox": {"x0": 0.1, "y0": 0.1, "x1": 0.4, "y1": 0.6}
+    }
+  ]
+}`
+                                    },
+                                    {
+                                        type: "image_url",
+                                        image_url: {
+                                            url: currentImage
+                                        }
+                                    }
+                                ]
+                            }
+                        ],
+                        max_tokens: 1000
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error?.message || 'Failed to analyze image');
+                }
+
+                const data = await response.json();
+                const content = data.choices[0].message.content;
+
+                console.log('OpenAI response:', content);
+
+                // Parse the JSON response
+                let detectionResult;
+                try {
+                    detectionResult = JSON.parse(content);
+                } catch (parseError) {
+                    // Try to extract JSON from the response if it's wrapped in text
+                    const jsonMatch = content.match(/\{[\s\S]*\}/);
+                    if (jsonMatch) {
+                        detectionResult = JSON.parse(jsonMatch[0]);
+                    } else {
+                        throw new Error('Invalid response format from OpenAI');
+                    }
+                }
+
+                await displayResults(detectionResult.detectedItems || []);
+
+            } catch (error) {
+                console.error('Error analyzing image:', error);
+                showError(`Error analyzing image: ${error.message}`);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('analyzeButton').disabled = false;
+            }
+        }
+
+        // Display detection results
+        async function displayResults(detectedItems) {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = '';
+
+            if (detectedItems.length === 0) {
+                resultsContainer.innerHTML = '<div class="error">No items detected in the image.</div>';
+                resultsContainer.style.display = 'block';
+                return;
+            }
+
+            const header = document.createElement('h2');
+            header.textContent = `🎯 Detected ${detectedItems.length} item(s)`;
+            header.style.marginBottom = '20px';
+            header.style.color = '#333';
+            resultsContainer.appendChild(header);
+
+            for (let i = 0; i < detectedItems.length; i++) {
+                const item = detectedItems[i];
+
+                // Validate bounding box
+                if (!item.boundingBox ||
+                    typeof item.boundingBox.x0 !== 'number' ||
+                    typeof item.boundingBox.y0 !== 'number' ||
+                    typeof item.boundingBox.x1 !== 'number' ||
+                    typeof item.boundingBox.y1 !== 'number' ||
+                    item.boundingBox.x0 < 0 || item.boundingBox.x0 > 1 ||
+                    item.boundingBox.y0 < 0 || item.boundingBox.y0 > 1 ||
+                    item.boundingBox.x1 < 0 || item.boundingBox.x1 > 1 ||
+                    item.boundingBox.y1 < 0 || item.boundingBox.y1 > 1 ||
+                    item.boundingBox.x1 <= item.boundingBox.x0 ||
+                    item.boundingBox.y1 <= item.boundingBox.y0) {
+
+                    console.warn('Invalid bounding box for item:', item);
+                    continue;
+                }
+
+                const resultDiv = document.createElement('div');
+                resultDiv.className = 'detection-result';
+
+                const title = document.createElement('h3');
+                title.textContent = `Item ${i + 1}: ${item.name}`;
+                resultDiv.appendChild(title);
+
+                // Add debug info
+                const debugInfo = document.createElement('div');
+                debugInfo.style.fontSize = '0.8em';
+                debugInfo.style.color = '#666';
+                debugInfo.style.marginBottom = '10px';
+                debugInfo.textContent = `Bounding box: (${item.boundingBox.x0.toFixed(3)}, ${item.boundingBox.y0.toFixed(3)}) to (${item.boundingBox.x1.toFixed(3)}, ${item.boundingBox.y1.toFixed(3)})`;
+                resultDiv.appendChild(debugInfo);
+
+                try {
+                    console.log(`Processing item ${i + 1}:`, {
+                        name: item.name,
+                        boundingBox: item.boundingBox,
+                        imageDimensions
+                    });
+
+                    const croppedImageUrl = await cropImageWithBoundingBox(
+                        currentImage,
+                        item.boundingBox,
+                        imageDimensions.width,
+                        imageDimensions.height
+                    );
+
+                    // Create image container for better centering
+                    const imageContainer = document.createElement('div');
+                    imageContainer.className = 'cropped-image-container';
+
+                    const croppedImg = document.createElement('img');
+                    croppedImg.src = croppedImageUrl;
+                    croppedImg.className = 'cropped-image';
+                    croppedImg.alt = `Cropped ${item.name}`;
+
+                    imageContainer.appendChild(croppedImg);
+                    resultDiv.appendChild(imageContainer);
+
+                    const productNameDiv = document.createElement('div');
+                    productNameDiv.className = 'product-name';
+                    productNameDiv.textContent = `Product: ${item.name}`;
+                    resultDiv.appendChild(productNameDiv);
+
+                } catch (error) {
+                    console.error('Error cropping image:', error);
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'error';
+                    errorDiv.textContent = `Failed to crop this item: ${error.message}`;
+                    resultDiv.appendChild(errorDiv);
+                }
+
+                resultsContainer.appendChild(resultDiv);
+            }
+
+            resultsContainer.style.display = 'block';
+        }
+
+        // Show error message
+        function showError(message) {
+            const resultsContainer = document.getElementById('results');
+            resultsContainer.innerHTML = `<div class="error">${message}</div>`;
+            resultsContainer.style.display = 'block';
+        }
+
+        // Initialize
+        console.log('🚀 Image Detection & Cropping tool loaded');
+    </script>
+</body>
+
+</html>
